@@ -5,6 +5,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [1.63.0] - 2026-12-02
+
+### Changed
+- [Benchmark] Move examples\strata-bench.ps1 to benchmark.ps1 in the repository root, writing to .tmp\bench\ like the benchmark.ps1 of ai_strata and ai_basalt
+- [Benchmark] Benchmark the model the router has loaded when benchmark.ps1 is given no -model
+
+
 ## [1.62.0] - 2026-12-02
 
 ### Added

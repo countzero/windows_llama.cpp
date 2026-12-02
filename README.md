@@ -254,18 +254,18 @@ Execute the following to measure the perplexity of the GGML formatted model:
 
 ### Compare a model with Strata and Basalt
 
-The [.\examples\strata-bench.ps1](./examples/strata-bench.ps1) script runs the quick benchmark of [Strata](https://github.com/Niko1221/Strata), the same suite [ai_strata](https://github.com/countzero/ai_strata) and [ai_basalt](https://github.com/countzero/ai_basalt) run, against one model of the running router and prints chat decode, 16K prompt, agent decode and agent cache hit:
+The [.\benchmark.ps1](./benchmark.ps1) script runs the quick benchmark of [Strata](https://github.com/Niko1221/Strata), the same suite the `benchmark.ps1` of [ai_strata](https://github.com/countzero/ai_strata) and [ai_basalt](https://github.com/countzero/ai_basalt) runs, against one model of the running router and prints chat decode, 16K prompt, agent decode and agent cache hit:
 
 ```PowerShell
 . .\load_env.ps1; llama-server --models-max 1
 
-.\examples\strata-bench.ps1 -model "Inkling-2-Mini.IQ4_XS.gguf"
+.\benchmark.ps1 -model "Inkling-2-Mini.IQ4_XS.gguf"
 ```
 
-Run it from a second PowerShell window. `-compare` puts an earlier results folder beside the run, also one of ai_strata or ai_basalt; arguments such as `--runs 5` or `--long` pass through to the suite. Results go to `.tmp\strata-bench\`.
+Run it from a second PowerShell window. Without `-model` it benchmarks the model the router has loaded. `-compare` puts an earlier results folder beside the run, also one of ai_strata or ai_basalt; arguments such as `--runs 5` or `--long` pass through to the suite. Results go to `.tmp\bench\`. It is not [.\examples\benchmark.ps1](./examples/benchmark.ps1), which measures perplexity.
 
 ```PowerShell
-Get-Help -Detailed .\examples\strata-bench.ps1
+Get-Help -Detailed .\benchmark.ps1
 ```
 
 ### Count prompt tokens
