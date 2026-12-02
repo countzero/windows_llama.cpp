@@ -5,6 +5,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [1.61.0] - 2026-12-02
+
+### Added
+- [Presets] Add an Inkling-2-Mini IQ4_XS entry with its DSpark drafter to the 16 GB + 8 GB tier
+
+### Changed
+- [Vendor] Bump llama.cpp submodule to 0df4073 for flash attention on Inkling 2 #33063
+
+### Fixed
+- [Docs] Correct the claim that flash attention never runs on Inkling 2's attention
+
+
 ## [1.60.0] - 2026-11-25
 
 ### Added
