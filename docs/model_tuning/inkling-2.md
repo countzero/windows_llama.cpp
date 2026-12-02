@@ -7,14 +7,16 @@ here rather than restated.
 
 ## 24 GB entry
 
-`[Inkling-2-Mini.IQ4_XS.gguf]` in `presets/models_24GB_VRAM.ini`, sized at build 12727:
+`[Inkling-2-Mini.IQ4_XS.gguf]` in `presets/models_24GB_VRAM.ini`, sized at build 12939
+(`0df4073`), where flash attention runs on Inkling's attention (*Build*):
 
-- **`ctx-size` 262144 with `batch-size`/`ubatch-size` 64**: the compute buffer scales with
-  context x ubatch (*Attention and the compute buffer*), so context is bought with ubatch.
-  879 MiB free after load, 809 MiB after a 48.7k-token prompt.
+- **`ctx-size` 262144 with `batch-size`/`ubatch-size` 1024**: the prefill knee (*Single-GPU
+  ubatch*). 1374 MiB free at the lowest point through an image request, a 102400-token prompt and
+  the Strata suite (*Measurements*).
 - **`cache-type-k`/`cache-type-v` `q8_0`** with `flash-attn = true` (*KV cache*).
-- **No speculative decoding**: neither the DSpark drafter nor ngram-mod beats plain decoding at
-  the vendor sampling (*DSpark*).
+- **The DFlash2 drafter**, Q8_0, greedy, `spec-draft-n-max = 3`, draft KV `q8_0`, and
+  `spec-draft-n-ubatch = 256` so the draft context does not inherit the target's ubatch
+  (*DFlash2*).
 - **Q8_0 projector on the GPU** (`mmproj-offload = true`), verified with a real image request.
 - **`fit = off`**, every layer on the GPU, `load-mode = dio`.
 - **Sampling** temperature 1.0, top-p 1.0, top-k 0, min-p 0; the embedded chat template, no
@@ -75,11 +77,12 @@ recurrent. `context_length` is 1048576.
   (`src/llama-graph.cpp:3228`). The submodule pins `0df4073`. The dual-GPU entry depends on it:
   at 131072 x 512 the dense fallback asks for 12885 MiB of compute buffer (*Attention and the
   compute buffer*), and the entry loads with 1.3 GB to spare instead.
+- **The 24 GB entry's DFlash2 drafter needs #33073**, also contained in `0df4073`.
 
 ## Attention and the compute buffer
 
-Measured at build 12727, before flash attention took the indexed bias. The 24 GB entry is still
-sized by it and has not been re-measured at `0df4073`.
+Measured at build 12727, before flash attention took the indexed bias; *Single-GPU ubatch* is
+the same budget at `0df4073`.
 
 - **Flash attention did not run on Inkling's own attention, so the dense KQ matrix set the memory
   budget.** `src/models/inkling2.cpp:380-394` passed the relative-position bias as `kq_b`, and
@@ -90,8 +93,32 @@ sized by it and has not been re-measured at `0df4073`.
   131072 x 512 asks for 12885 MiB and fails to load.
 - **ubatch cost prefill only mildly there, so context won.** On the same 48.7k-token prompt:
   ubatch 64 457 t/s, 128 418-489 t/s, 256 519 t/s, 512 572 t/s (*Measurements*; run-to-run noise
-  is ~10 %). Generation does not move. With flash attention at `0df4073` this trade is gone; the
-  24 GB entry's ubatch 64 is the first thing to re-measure.
+  is ~10 %). Generation does not move. With flash attention at `0df4073` this trade is gone.
+
+## Single-GPU ubatch
+
+Measured 2026-12-02 on the RTX PRO 5000 Blackwell Laptop 24 GB (display on the iGPU), build 12939
+(`0df4073`): `ctx-size` 262144, `q8_0` KV, Q8_0 projector on the GPU, no drafter, `batch-size`
+equal to `ubatch-size`. *Prefill* and *code* are a 32768-token source prompt with 512 greedy
+tokens; *chat* is the mean of the four prompts of *DFlash2*. "Free" is the lowest free memory
+sampled every 0.5 s.
+
+| ubatch | Free (MiB) | Prefill 32K (t/s) | Code tg (t/s) | Chat tg (t/s) |
+| ------ | ---------- | ----------------- | ------------- | ------------- |
+| 64     | 4304       | 764               | 74.8          | 86.8          |
+| 256    | 3968       | 1129              | 75.0          | 88.0          |
+| 512    | 3472       | 1411              | 75.2          | 88.0          |
+| 1024   | 2492       | 1577-1626         | 73.0-74.5     | 86.8-88.1     |
+| 2048   | 558        | 1541              | 72.3          | 87.4          |
+
+- **Flash attention gave back 3.4 GB at the old entry's 262144 x 64**: 4304 MiB free against 879.
+  The KV cache is unchanged (4352 MiB global, 170 MiB SWA); the target's compute buffer at
+  ubatch 1024 is 2883 MiB.
+- **1024 is the knee.** Prefill doubles from 64 to 1024 and falls back at 2048, which costs a
+  further 1.9 GB. Decode does not move.
+- **The freed memory does not buy context.** Another 65536 cells cost 1088 MiB of `q8_0` KV and
+  would leave about 290 MiB of the 1374 the entry keeps with its drafter (*DFlash2*); the drafter
+  was worth more.
 
 ## KV cache
 
@@ -161,6 +188,50 @@ Measured 2026-12-02 at b12925-14 (`0df4073`), 4070 Ti SUPER (CUDA1, display) plu
   (+24 %, acceptance 67 %), prose 66.4 -> 51.0 t/s (-23 %, 27 %).
 - **ngram-mod alone gained nothing** on these probes (66.5 / 62.2 / 51.3 t/s against
   71.7 / 68.9 / 53.4), within noise of a loss.
+- **At `0df4073` on the 24 GB card DSpark still loses on chat.** It costs 469 MiB of weights,
+  544 MiB of draft KV (it keeps a full-context cache, unlike DFlash2) and 1164 MiB of compute at
+  `spec-draft-n-ubatch` 256, so it fits only at a target ubatch of 512: at 1024 the first request
+  runs out of memory with 274 MiB left. There, against 86.8 t/s chat and 74.0 code without a
+  drafter: `n-max` 2 78.7 / 97.1, 3 79.8 / 103.9, 4 73.7 / 109.4; probabilistic `n-max` 3 35.3 /
+  101.1.
+
+## DFlash2
+
+- **The drafter is na0x2c6's `Inkling-2-Mini-DFlash2-Q8_0.gguf`, 537,695,040 bytes**, SHA-256
+  `c2179daa877bbdca5d8ca87c8562296578e72840aa3b5eba60ac2fb54aef2d42`, converted from
+  `incoai/Inkling-2-Mini-DFlash2` with the #33073 converter (the repository's
+  `scripts/convert.sh` pins both source revisions). It lives in its own directory,
+  `Inkling-2-Mini-DFlash2\`. No Unsloth, bartowski or ggml-org conversion exists; a file whose
+  parameter count equals the safetensors' 494,983,424 is unconverted (the converter trims the
+  vocab and adds the embedding norm, 494,491,136), and maternion's copies before 2026-11-27 lack
+  `token_embd_norm` and accept nothing.
+- **It costs ~0.9 GB, less than half of DSpark**: 501 MiB weights, 24 MiB draft KV, 406 MiB compute
+  at `spec-draft-n-ubatch` 256. Without that key the draft context takes the target's ubatch and
+  the entry runs out of memory on the first request. The draft encoder is chunked to the draft
+  ubatch (`common/speculative.cpp:705-719`), so a smaller value is safe.
+- **Greedy `n-max` 3 is the only setting that beats no drafter on both probes.** Same setup as
+  *Single-GPU ubatch* at 1024 with `spec-draft-n-ubatch` 256. *Chat* is four prompts at the entry's
+  sampling, `reasoning-effort` high, 768 tokens each: a Python function, a database explanation, a
+  travel plan and a timetable sum. *Code* is the 32K greedy probe:
+
+  | Drafter               | Chat tg (t/s) | Accept    | Code tg (t/s) | Accept    | Free (MiB) |
+  | --------------------- | ------------- | --------- | ------------- | --------- | ---------- |
+  | none                  | 86.8-88.1     | n/a       | 73.0-74.5     | n/a       | 2492       |
+  | `n-max` 2             | 94.2          | 0.46      | 96.9          | 0.84      | 1428       |
+  | `n-max` 3             | 91.9-94.7     | 0.37      | 98.8-103.1    | 0.72      | 1424       |
+  | `n-max` 4             | 90.4          | 0.30      | 102.6         | 0.68      | 1420       |
+  | `n-max` 5             | 80.4          | 0.24      | 93.3          | 0.56      | 1418       |
+  | `n-max` 7             | 77.7          | 0.21      | 102.9         | 0.51      | 1410       |
+  | probabilistic 3, 5, 7 | 44.0-45.6     | 0.33-0.44 | 101.6-105.5   | 0.51-0.72 | 1410-1424  |
+
+  No-drafter and `n-max` 3 are an A-B-B-A run plus one earlier pair; the rest are single runs.
+- **The mean hides a split by content.** Per chat prompt at `n-max` 3: code 114-117 and the
+  timetable sum 114 t/s against 86-87 without a drafter, the two prose prompts 68-74 against 87.
+  Pure prose therefore decodes 15-22 % slower. `n-max` 2 halves the loss on one prose prompt and
+  gives up 5 % on code; `n-max` 3 is also the llama.cpp default.
+- **Probabilistic draft sampling halves chat speed** on both drafters. The vendor's acceptance
+  lengths (4.96 tokens on GSM8K against DSpark's 3.52) are SGLang's at temperature 1.0 and
+  `n-max` 7, and do not carry over: here `n-max` 7 accepts 21 % on chat.
 
 ## DSpark on the dual-GPU entry
 
@@ -243,9 +314,12 @@ Speculative arms at q8_0, 131072 x 128, draft KV q8_0, temperature 1.0 (acceptan
 - **The code and prose rows carry reasoning of varying length**, so a single row can swing by
   ~20 % (`n-max` 3 against `n-max` 3 + ngram-mod on code); the sign of the DSpark result holds
   across all seven arms.
-- **The 24 GB entry through the router:** `n_ctx_slot = 262144`, 949 MiB free with the model
-  loaded, 899 MiB after an image request; the 123-token image prompt prefilled at 180 t/s and the
-  digits `7391` were read correctly.
+- **The 24 GB entry through the router** (build 12939, `--models-max 1`): `n_ctx_slot = 262144`,
+  `draft-dflash2` with `n_max=3`, loaded in 8.1 s with 1546 MiB free. The lowest free memory was
+  1422 MiB after an image request (123 tokens, `7391` read correctly), 1376 MiB through a
+  102400-token greedy completion and 1374 MiB through the Strata suite. At that depth prefill ran
+  at 968 t/s and decode at 60.7 t/s with 159 of 288 draft tokens accepted. A `get_weather` request
+  still returned `finish_reason = tool_calls`.
 - **The dual-GPU entry through the router** (`load_env.ps1`, `--models-max 1`): loaded on first
   request, 77.0 t/s with 451 of 928 draft tokens accepted, 618 MiB free on the 4070 afterwards;
   the image request ran at about 400 t/s prefill on the 2060 and described the test image
@@ -256,24 +330,30 @@ Speculative arms at q8_0, 131072 x 128, draft KV q8_0, temperature 1.0 (acceptan
 The quick benchmark ai_strata and ai_basalt run (`benchmark.ps1`, `docs/build_system.md` ->
 *Strata benchmark*), 3 runs, medians, temperature 0, thinking requested off:
 
-| Server               | Hardware, model                                       | Chat decode | 16K prompt | Agent decode | Agent cache hit |
-| -------------------- | ----------------------------------------------------- | ----------- | ---------- | ------------ | --------------- |
-| llama.cpp `0df4073`  | 4070 Ti SUPER + 2060 SUPER, this tier's entry          | 61.9 tok/s  | 1664 tok/s | 67.9 tok/s   | 69.2 %          |
-| Basalt `a388da24`    | RTX PRO 5000 Blackwell Laptop 24 GB, NVFP4 + Q8 pack  | 149.3 tok/s | 4731 tok/s | 143.8 tok/s  | 69.3 %          |
+| Server              | Hardware, model                                          | Chat decode | 16K prompt | Agent decode | Agent cache hit |
+| ------------------- | -------------------------------------------------------- | ----------- | ---------- | ------------ | --------------- |
+| llama.cpp `0df4073` | 4070 Ti SUPER + 2060 SUPER, the dual-GPU entry           | 61.9 tok/s  | 1664 tok/s | 67.9 tok/s   | 69.2 %          |
+| llama.cpp `0df4073` | RTX PRO 5000 Blackwell Laptop 24 GB, the 24 GB entry     | 102.1 tok/s | 1883 tok/s | 95.2 tok/s   | 69.2 %          |
+| Basalt `a388da24`   | RTX PRO 5000 Blackwell Laptop 24 GB, NVFP4 + Q8 pack     | 149.3 tok/s | 4731 tok/s | 143.8 tok/s  | 69.3 %          |
 
-The Basalt row is ai_basalt's README; Basalt runs only on Blackwell, so the two rows differ in
-hardware and weights as well as engine, and only the cache hit, which depends on the server's
-prompt reuse alone, compares directly. Chat decode spread 53.6-67.0 tok/s and agent decode 59.8-97.2;
-chat first token was 0.25 s. The first run went through `localhost` and paid about 2 s per
-request (`docs/build_system.md` -> *Strata benchmark*); it also read lower engine speeds, 48.1 tok/s
-chat decode and 1589 tok/s 16K prompt, for a reason not isolated.
+The Basalt row is ai_basalt's README. Basalt runs only on Blackwell; against the dual-GPU row it
+differs in hardware, weights and engine, against the 24 GB row in weights and engine only. The
+cache hit depends on the server's prompt reuse alone and compares directly. Both llama.cpp rows
+run the DSpark or DFlash2 drafter, which pays most at Strata's temperature 0. On the dual-GPU
+entry chat decode spread 53.6-67.0 tok/s and agent decode 59.8-97.2, chat first token 0.25 s; on
+the 24 GB entry 87.6-117.9 and 69.9-112.2, chat first token 0.22 s. The first dual-GPU run went
+through `localhost` and paid about 2 s per request (`docs/build_system.md` -> *Strata benchmark*);
+it also read lower engine speeds, 48.1 tok/s chat decode and 1589 tok/s 16K prompt, for a reason
+not isolated.
 
 ## Not done
 
 - **No 16 GB single-card entry.** Unsloth's `UD-IQ3_XXS` or `UD-Q3_K_XL` are the starting quants;
   with flash attention now on, the compute-buffer arithmetic above no longer sizes it.
-- **The 24 GB entry is not re-measured at `0df4073`.** Its ubatch 64 and its no-drafter decision
-  were made without flash attention on Inkling's attention.
-- **Decode at depth on the 24 GB entry beyond 48.7k tokens is unmeasured.**
-- **The DFlash2 drafter** (`incoai/Inkling-2-Mini-DFlash2`), published with higher acceptance
-  than DSpark, is untested on either entry.
+- **DFlash2 on the dual-GPU entry is untested.** It costs less than half of DSpark's memory, which
+  is what that entry is short of.
+- **No adaptive drafting.** A client that knows it is asking for prose would decode faster without
+  the drafter, but the per-request `speculative.*` fields are compiled out at `0df4073`
+  (`tools/server/server-schema.cpp:200-201`), so neither the preset nor the client can switch it.
+- **The 24 GB chat probe is four prompts with fixed seeds**; acceptance on long agentic sessions is
+  inferred from Strata's agent turns only.
