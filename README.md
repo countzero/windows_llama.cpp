@@ -262,7 +262,7 @@ The [.\benchmark.ps1](./benchmark.ps1) script runs the quick benchmark of [Strat
 .\benchmark.ps1 -model "Inkling-2-Mini.IQ4_XS.gguf"
 ```
 
-Run it from a second PowerShell window. Without `-model` it benchmarks the model the router has loaded. `-compare` puts an earlier results folder beside the run, also one of ai_strata or ai_basalt; arguments such as `--runs 5` or `--long` pass through to the suite. Results go to `.tmp\bench\`. It is not [.\examples\benchmark.ps1](./examples/benchmark.ps1), which measures perplexity.
+Run it from a second PowerShell window. Without `-model` it benchmarks the model the router has loaded. `-compare` puts an earlier results folder beside the run, also one of ai_strata or ai_basalt; arguments such as `--runs 5` or `--long` pass through to the suite. Results go to `.tmp\bench\`.
 
 ```PowerShell
 Get-Help -Detailed .\benchmark.ps1

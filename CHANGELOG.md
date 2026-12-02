@@ -5,6 +5,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [1.65.0] - 2026-12-02
+
+### Changed
+- [Examples] Rename examples\benchmark.ps1 to examples\llama-bench.ps1, leaving benchmark.ps1 in the repository root as the only script of that name
+
+### Fixed
+- [Docs] Correct AGENTS.md, which described examples\benchmark.ps1 as a perplexity script; it runs llama-bench
+
+
+## [1.64.0] - 2026-12-02
+
+### Removed
+- [Presets] Remove the Muse-Glimmer-30B entry from the 16 GB + 8 GB tier
+
+
 ## [1.63.0] - 2026-12-02
 
 ### Changed

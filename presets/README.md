@@ -52,8 +52,8 @@ llama-server --models-dir D:\AI\LLM\gguf --models-preset presets\models_16GB_8GB
 >   8 GB card and `CUDA1` is the 16 GB card, then **verify once** with `--list-devices`.
 > - **Vision entries split two ways.** The two `Qwen3.8-27B` entries and `Inkling-2-Mini` set
 >   `mmproj-device = CUDA0`, putting the projector on the card that is not saturated —
->   4.5x faster image prefill than running CLIP on the CPU. The `gemma-4`, `Muse-Glimmer-30B`
->   and `Qwen3.8-Flash-Next` entries set `no-mmproj-offload = true` instead, which runs CLIP
+>   4.5x faster image prefill than running CLIP on the CPU. The `gemma-4` and
+>   `Qwen3.8-Flash-Next` entries set `no-mmproj-offload = true` instead, which runs CLIP
 >   on the CPU; for `Qwen3.8-Flash-Next` that is required rather than a choice, because on a
 >   `fit = on` entry the projector loads after the expert split is already committed.
 > - **Never set both keys on one entry.** `mmproj-device` and `no-mmproj-offload` write the
