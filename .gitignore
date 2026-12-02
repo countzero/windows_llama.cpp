@@ -4,6 +4,7 @@
 
 *.sublime-workspace
 *.log
+__pycache__/
 
 # Machine-local environment for llama-server and CUDA. The checked-in
 # counterpart is .env.example.

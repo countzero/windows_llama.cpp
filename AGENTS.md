@@ -4,7 +4,7 @@ Canonical agent-instruction file for this repository. OpenCode reads it natively
 
 ## What this is
 
-A PowerShell wrapper around upstream [llama.cpp](https://github.com/ggml-org/llama.cpp), pinned as a submodule at `vendor/llama.cpp/`. No original C/C++ lives here — only `.ps1` scripts driving CMake + MSVC + Conda, plus one benchmark helper in `examples/mtp-bench.py`. The session shell is bash on Windows; the project's own scripts must run from `pwsh`/`powershell`.
+A PowerShell wrapper around upstream [llama.cpp](https://github.com/ggml-org/llama.cpp), pinned as a submodule at `vendor/llama.cpp/`. No original C/C++ lives here — only `.ps1` scripts driving CMake + MSVC + Conda, plus two Python benchmark helpers: `examples/mtp-bench.py` and Strata's suite, copied into `tools/strata/`. The session shell is bash on Windows; the project's own scripts must run from `pwsh`/`powershell`.
 
 ## Commands
 
@@ -25,7 +25,7 @@ Binaries land in `./vendor/llama.cpp/build/bin/Release/`. Conda env `llama.cpp` 
 
 Router mode reads its launch configuration from `.env` in the project root (gitignored; template `.env.example`). `load_env.ps1` parses it the same way `windows_manage_large_language_models` does — split on the first `=`, skip blank and `#` lines, no quoting, no trimming — and sets each key as an environment variable. Keep it to `CUDA_*` and server-scoped `LLAMA_ARG_*` keys; unscoped ones like `LLAMA_ARG_CTX_SIZE` would reach every llama.cpp binary.
 
-Other helpers in `examples/`: `count_tokens.ps1`, `benchmark.ps1` (perplexity), `speculative_decoding.ps1`, `speed-bench.ps1` (router-mode throughput sweep), `mtp-bench.py`. `README.md` -> *Usage* is the end-user inventory of what they do; don't restate their flags here. `Get-Help` works on `server.ps1`, `speed-bench.ps1` and `count_tokens.ps1` only — the other two carry no comment-based help.
+Other helpers in `examples/`: `count_tokens.ps1`, `benchmark.ps1` (perplexity), `speculative_decoding.ps1`, `speed-bench.ps1` (router-mode throughput sweep), `strata-bench.ps1` (Strata's suite against one router model, comparable with ai_strata and ai_basalt), `mtp-bench.py`. `README.md` -> *Usage* is the end-user inventory of what they do; don't restate their flags here. `Get-Help` works on `server.ps1`, `speed-bench.ps1`, `strata-bench.ps1` and `count_tokens.ps1` only; the other two carry no comment-based help.
 
 **No tests, no linter.** Verify changes by running an example script against a real GGUF model.
 
@@ -98,7 +98,7 @@ Deep reference documentation lives under `docs/` and is **read on demand**, not 
 
 | Document                        | When to read                                                                                                                                                                  |
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `docs/build_system.md`          | Why the build scripts do what they do: submodule lifecycle, `ml64.exe`/`vswhere` toolchain detection, CUDA flags, SMT-aware parallelism, the Python requirements layering, the hardcoded upstream paths, and how `speed-bench.ps1` drives a router-mode server. **Read before editing `rebuild_llama.cpp.ps1` or any `examples/*.ps1`, and before running `speed-bench.ps1`.** |
+| `docs/build_system.md`          | Why the build scripts do what they do: submodule lifecycle, `ml64.exe`/`vswhere` toolchain detection, CUDA flags, SMT-aware parallelism, the Python requirements layering, the hardcoded upstream paths, and how `speed-bench.ps1` and `strata-bench.ps1` drive a router-mode server. **Read before editing `rebuild_llama.cpp.ps1`, any `examples/*.ps1` or `tools/strata/`, and before running `speed-bench.ps1`.** |
 | `docs/presets.md`               | Cross-model INI rules: device pinning and multi-GPU, `load-mode`, `no-host`, `fit`, `mmproj-offload`, `swa-full`, context shift, context size and `override-kv`, ngram-mod speculative decoding. **Read before editing any file under `presets/`.** |
 | `docs/conventions.md`           | Commit message, changelog entry and pull request description, where a piece of information lives and what it may not restate, the size budgets, punctuation and table padding, `.ps1` comments and PowerShell/CLI style. **Read before writing a commit message, a changelog entry or a pull request description, and before adding a paragraph to `AGENTS.md`, `docs/` or a README.** |
 | `docs/worktrees.md`             | Creating, entering (`session_move`) and removing a git worktree, the scratch location from one, and the submodule cleanup `git worktree remove` refuses. **Read before creating, using or removing a worktree.** |
