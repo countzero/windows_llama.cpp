@@ -16,8 +16,6 @@ Tiers tables.
 The server is neither started nor stopped. The model is loaded through the
 router's /models/load endpoint first, so its load time is not measured.
 
-Not to be confused with examples\benchmark.ps1, which measures perplexity.
-
 .PARAMETER model
 Specifies the preset section id (the OpenAI "model" field) to benchmark.
 Defaults to the model the router has loaded, when it has exactly one.

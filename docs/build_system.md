@@ -87,8 +87,7 @@ This is not hypothetical: upstream already relocated `gguf_dump.py` once, which 
 
 - **The root `benchmark.ps1` carries the name and shape of ai_strata's and ai_basalt's on
   purpose.** Each of the three repositories benchmarks its server with `.\benchmark.ps1` and writes
-  to `.tmp\bench\`, so the same command and `-compare` work in all of them. It is unrelated to
-  `examples/benchmark.ps1`, which measures perplexity.
+  to `.tmp\bench\`, so the same command and `-compare` work in all of them.
 - **`tools/strata/` is ai_basalt's copy of Strata's quick benchmark, so one suite measures all three
   servers.** It holds `strata_bench.py` and the three files it imports, taken from ai_basalt at
   `79e49b7` (Strata v0.2.4.2, MIT, `tools/strata/LICENSE`). Keep it byte for byte apart from the
