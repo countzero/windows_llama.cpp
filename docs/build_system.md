@@ -83,8 +83,12 @@ This is not hypothetical: upstream already relocated `gguf_dump.py` once, which 
 
 - **A benchmark started from an agent's shell tool must not inherit that tool's handles, or the tool call blocks until the benchmark ends.** The tool returns only once every process holding its stdout pipe has exited. `Start-Process`, even with `-RedirectStandardOutput` and `-WindowStyle Hidden`, passes the inherited handles on, and the router passes them on again to each `llama-server` child, so a "background" launch holds the call open for the whole run. Measured 2026-10-02: a launch call that should have returned in seconds stayed open for 15 minutes while the job ran normally. Launching through `Invoke-CimMethod -ClassName Win32_Process -MethodName Create` drops the handles (0.1 s), but a `pwsh` child started that way gets its own visible console, which the hard rule in `docs/conventions.md` -> *Background processes* forbids. Use the hidden Python `subprocess.Popen` launch described there instead; it avoids both problems. Two smaller causes of the same symptom: `conda run` buffers a child's output until it exits and drops piped stdin, so call the environment's `python.exe -u` directly; and a wait loop with a 20-minute ceiling looks exactly like a hang, so poll a progress file in calls of a minute or two and let the job fail fast on a load that has not finished in about 3 minutes.
 
-## strata-bench
+## Strata benchmark
 
+- **The root `benchmark.ps1` carries the name and shape of ai_strata's and ai_basalt's on
+  purpose.** Each of the three repositories benchmarks its server with `.\benchmark.ps1` and writes
+  to `.tmp\bench\`, so the same command and `-compare` work in all of them. It is unrelated to
+  `examples/benchmark.ps1`, which measures perplexity.
 - **`tools/strata/` is ai_basalt's copy of Strata's quick benchmark, so one suite measures all three
   servers.** It holds `strata_bench.py` and the three files it imports, taken from ai_basalt at
   `79e49b7` (Strata v0.2.4.2, MIT, `tools/strata/LICENSE`). Keep it byte for byte apart from the
@@ -96,12 +100,13 @@ This is not hypothetical: upstream already relocated `gguf_dump.py` once, which 
   `stream_options.include_usage`. Without that, the calibration falls back to 1.1 tokens per
   word and the agent cache hit divides by zero prompt tokens: the first run reported 2440500 %.
   Both apply only when `STRATA_BENCH_SERVER` is `llama.cpp`.
-- **`strata-bench.ps1` sets the model, not the server.** ai_basalt's three environment variables
-  name the router's preset id (`STRATA_BENCH_MODEL`), the server (`llama.cpp`) and the
-  `vendor/llama.cpp` build (`STRATA_BENCH_COMMIT`). The script loads the model through
-  `/models/load` before the suite starts, so a load failure is reported as one, and writes to
-  `.tmp/strata-bench/<model>_<build>/`. The suite is standard library only and runs in the conda
-  `llama.cpp` environment.
+- **The script names a model, not only a server.** The router serves many, so ai_basalt's three
+  environment variables name the preset id (`STRATA_BENCH_MODEL`; without `-model`, the one model
+  the router has loaded), the server (`llama.cpp`) and the `vendor/llama.cpp` build
+  (`STRATA_BENCH_COMMIT`). The script loads the model through `/models/load` before the suite
+  starts, so a load failure is reported as one, and writes to
+  `.tmp/bench/llama.cpp-<build>_<model>/`. The suite is standard library only and runs in the
+  conda `llama.cpp` environment.
 - **The script rewrites `localhost` to `127.0.0.1`.** Python's `urllib` tries `::1` first and the
   router listens on IPv4 only, so every request through `localhost` waited about 2 s for the
   fallback: a `/health` call measured 2.278 s against 0.24 s, and the first full run reported

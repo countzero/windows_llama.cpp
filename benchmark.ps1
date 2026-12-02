@@ -7,16 +7,20 @@ Runs Strata's quick benchmark suite against one model of a router-mode llama.cpp
 .DESCRIPTION
 This script runs tools/strata/strata_bench.py, the default suite of Strata's
 tools/strata_bench.py as ai_basalt carries it (see docs/build_system.md ->
-strata-bench), against the router-mode llama-server that is already running.
-Strata and Basalt are benchmarked with the same suite, so the four numbers it
-prints (chat decode, 16K prompt, agent decode, agent cache hit) compare
-directly with the Tiers tables of ai_strata and ai_basalt.
+Strata benchmark), against the router-mode llama-server that is already
+running. ai_strata and ai_basalt benchmark Strata and Basalt with the same
+suite and a script of the same name, so the four numbers it prints (chat
+decode, 16K prompt, agent decode, agent cache hit) compare directly with their
+Tiers tables.
 
 The server is neither started nor stopped. The model is loaded through the
 router's /models/load endpoint first, so its load time is not measured.
 
+Not to be confused with examples\benchmark.ps1, which measures perplexity.
+
 .PARAMETER model
 Specifies the preset section id (the OpenAI "model" field) to benchmark.
+Defaults to the model the router has loaded, when it has exactly one.
 
 .PARAMETER url
 Specifies the router server URL, e.g. 127.0.0.1:8080 (the scheme is optional).
@@ -24,7 +28,7 @@ localhost is replaced by 127.0.0.1.
 
 .PARAMETER out
 Specifies the folder to write the results to, instead of
-.tmp\strata-bench\<model>_<llama.cpp build>\ in the repository root.
+.tmp\bench\llama.cpp-<build>_<model>\ in the repository root.
 
 .PARAMETER compare
 Specifies an earlier results folder (or its results.json) to print beside this
@@ -39,13 +43,16 @@ Passed on to tools/strata/strata_bench.py unchanged, for example --runs 5,
 Shows the manual on how to use this script.
 
 .EXAMPLE
-.\strata-bench.ps1 -model "Inkling-2-Mini.IQ4_XS.gguf"
+.\benchmark.ps1
 
 .EXAMPLE
-.\strata-bench.ps1 -model "Inkling-2-Mini.IQ4_XS.gguf" -compare "..\ai_basalt\.tmp\bench\basalt-a388da24"
+.\benchmark.ps1 -model "Inkling-2-Mini.IQ4_XS.gguf"
 
 .EXAMPLE
-.\strata-bench.ps1 -model "Inkling-2-Mini.IQ4_XS.gguf" --runs 5 --long
+.\benchmark.ps1 -model "Inkling-2-Mini.IQ4_XS.gguf" -compare "..\ai_basalt\.tmp\bench\basalt-a388da24"
+
+.EXAMPLE
+.\benchmark.ps1 --runs 5 --long
 #>
 
 # Without this, "--runs 5" binds "--runs" to -model by position.
@@ -93,7 +100,7 @@ $ErrorActionPreference = "Stop"
 
 $stopwatch = [System.Diagnostics.Stopwatch]::startNew()
 
-$repositoryPath = Resolve-Path -Path "${PSScriptRoot}\.."
+$repositoryPath = $PSScriptRoot
 $benchPath = Join-Path $repositoryPath "tools\strata\strata_bench.py"
 $llamaCppPath = Join-Path $repositoryPath "vendor\llama.cpp"
 $invariant = [System.Globalization.CultureInfo]::InvariantCulture
@@ -120,10 +127,6 @@ function Format-Number {
     "$(([double]$value).ToString($format, $invariant)) ${unit}"
 }
 
-if (!$model) {
-    throw "Provide -model with the preset section id to benchmark."
-}
-
 $compareResults = $null
 
 if ($compare) {
@@ -147,6 +150,22 @@ try {
     $modelsResponse = Invoke-RestMethod -Uri "${rootUrl}/v1/models" -TimeoutSec 10
 } catch {
     throw "Could not reach the router at ${rootUrl}. Start llama-server in router mode as README.md -> Usage says. Underlying error: $($_.Exception.Message)"
+}
+
+if (!$model) {
+
+    $loadedModels = @($modelsResponse.data | Where-Object { $_.status.value -eq "loaded" })
+
+    if ($loadedModels.Count -ne 1) {
+        Write-Host "The router has $($loadedModels.Count) models loaded; name the one to benchmark with -model." -ForegroundColor "Red"
+        Write-Host "Available models:" -ForegroundColor "Yellow"
+        $modelsResponse.data | ForEach-Object {
+            Write-Host "   $($_.id)" -ForegroundColor "DarkYellow"
+        }
+        exit 1
+    }
+
+    $model = $loadedModels[0].id
 }
 
 $entry = $modelsResponse.data | Where-Object { $_.id -eq $model -or ($_.aliases -contains $model) } | Select-Object -First 1
@@ -191,7 +210,7 @@ $outPath = if ($out -and [System.IO.Path]::IsPathRooted($out)) {
 } elseif ($out) {
     [System.IO.Path]::GetFullPath((Join-Path (Get-Location).Path $out))
 } else {
-    Join-Path $repositoryPath (".tmp\strata-bench\" + ($model -replace '[^\w\.\-]', '_') + "_${build}")
+    Join-Path $repositoryPath (".tmp\bench\llama.cpp-${build}_" + ($model -replace '[^\w\.\-]', '_'))
 }
 
 New-Item -Path $outPath -ItemType "directory" -Force | Out-Null
