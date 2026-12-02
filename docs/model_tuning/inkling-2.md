@@ -251,6 +251,23 @@ Speculative arms at q8_0, 131072 x 128, draft KV q8_0, temperature 1.0 (acceptan
   the image request ran at about 400 t/s prefill on the 2060 and described the test image
   correctly.
 
+## Strata suite
+
+The quick benchmark ai_strata and ai_basalt run (`examples/strata-bench.ps1`, `docs/build_system.md`
+-> *strata-bench*), 3 runs, medians, temperature 0, thinking requested off:
+
+| Server               | Hardware, model                                       | Chat decode | 16K prompt | Agent decode | Agent cache hit |
+| -------------------- | ----------------------------------------------------- | ----------- | ---------- | ------------ | --------------- |
+| llama.cpp `0df4073`  | 4070 Ti SUPER + 2060 SUPER, this tier's entry          | 61.9 tok/s  | 1664 tok/s | 67.9 tok/s   | 69.2 %          |
+| Basalt `a388da24`    | RTX PRO 5000 Blackwell Laptop 24 GB, NVFP4 + Q8 pack  | 149.3 tok/s | 4731 tok/s | 143.8 tok/s  | 69.3 %          |
+
+The Basalt row is ai_basalt's README; Basalt runs only on Blackwell, so the two rows differ in
+hardware and weights as well as engine, and only the cache hit, which depends on the server's
+prompt reuse alone, compares directly. Chat decode spread 53.6-67.0 tok/s and agent decode 59.8-97.2;
+chat first token was 0.25 s. The first run went through `localhost` and paid about 2 s per
+request (`docs/build_system.md` -> *strata-bench*); it also read lower engine speeds, 48.1 tok/s
+chat decode and 1589 tok/s 16K prompt, for a reason not isolated.
+
 ## Not done
 
 - **No 16 GB single-card entry.** Unsloth's `UD-IQ3_XXS` or `UD-Q3_K_XL` are the starting quants;

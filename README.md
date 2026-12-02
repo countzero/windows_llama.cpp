@@ -252,6 +252,22 @@ Execute the following to measure the perplexity of the GGML formatted model:
     --file "./vendor/wikitext-2-raw-v1/wikitext-2-raw/wiki.test.raw"
 ```
 
+### Compare a model with Strata and Basalt
+
+The [.\examples\strata-bench.ps1](./examples/strata-bench.ps1) script runs the quick benchmark of [Strata](https://github.com/Niko1221/Strata), the same suite [ai_strata](https://github.com/countzero/ai_strata) and [ai_basalt](https://github.com/countzero/ai_basalt) run, against one model of the running router and prints chat decode, 16K prompt, agent decode and agent cache hit:
+
+```PowerShell
+. .\load_env.ps1; llama-server --models-max 1
+
+.\examples\strata-bench.ps1 -model "Inkling-2-Mini.IQ4_XS.gguf"
+```
+
+Run it from a second PowerShell window. `-compare` puts an earlier results folder beside the run, also one of ai_strata or ai_basalt; arguments such as `--runs 5` or `--long` pass through to the suite. Results go to `.tmp\strata-bench\`.
+
+```PowerShell
+Get-Help -Detailed .\examples\strata-bench.ps1
+```
+
 ### Count prompt tokens
 
 You can easily count the tokens of a prompt for a specific model by using the [.\examples\count_tokens.ps1](./examples/count_tokens.ps1) script:
