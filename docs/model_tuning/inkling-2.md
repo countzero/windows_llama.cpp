@@ -200,8 +200,11 @@ Measured 2026-12-02 at b12925-14 (`0df4073`), 4070 Ti SUPER (CUDA1, display) plu
 - **The drafter is na0x2c6's `Inkling-2-Mini-DFlash2-Q8_0.gguf`, 537,695,040 bytes**, SHA-256
   `c2179daa877bbdca5d8ca87c8562296578e72840aa3b5eba60ac2fb54aef2d42`, converted from
   `incoai/Inkling-2-Mini-DFlash2` with the #33073 converter (the repository's
-  `scripts/convert.sh` pins both source revisions). It lives in its own directory,
-  `Inkling-2-Mini-DFlash2\`. No Unsloth, bartowski or ggml-org conversion exists; a file whose
+  `scripts/convert.sh` pins both source revisions). It lives in its own directory as
+  `Inkling-2-Mini-DFlash2\dflash-Inkling-2-Mini-DFlash2.Q8_0.gguf`: a `--models-dir` scan skips
+  files that start with `mtp-`, `dspark-` or `dflash-` (`common/preset.cpp:372`), and under the
+  download's own name the directory showed up as a model that fails to load with `dflash
+  requires ctx_other`. No Unsloth, bartowski or ggml-org conversion exists; a file whose
   parameter count equals the safetensors' 494,983,424 is unconverted (the converter trims the
   vocab and adds the embedding norm, 494,491,136), and maternion's copies before 2026-11-27 lack
   `token_embd_norm` and accept nothing.
