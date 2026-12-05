@@ -396,21 +396,34 @@ try {
 
     Write-Host "[CMake] Building project targets '${target}'..." -ForegroundColor "Yellow"
 
+    # Initialized here because a caller's variable of the same name would
+    # otherwise leak in through PowerShell's dynamic scoping.
+    $buildFailure = $null
+
     cmake `
         --build . `
         --config Release `
         --parallel $parallelJobs `
         $(if ($target) { "--target ${target}" })
 
-    # PowerShell does not stop on a non-zero exit from a native executable. Without
-    # this check a compile error falls through to the Python steps and the script
-    # prints "Successfully finished the build in N seconds" while ./bin/Release
-    # still holds the previous build, or nothing at all.
+    # PowerShell does not stop on a non-zero exit from a native executable, so
+    # without this check a compile error would end in "Successfully finished".
+    # The failure is held until after the Python steps instead of thrown here:
+    # MSBuild keeps building the other projects when one fails, so a single
+    # broken target, typically an upstream test only MSVC rejects, leaves every
+    # tool built, and the Python dependencies do not depend on the build at all.
+    # docs/build_system.md -> Build safety checks
     if ($LASTEXITCODE -ne 0) {
-        throw "The CMake build failed with exit code ${LASTEXITCODE}."
+        $buildFailure = "The CMake build failed with exit code ${LASTEXITCODE}."
+        Write-Host "[CMake] ${buildFailure} Installing the Python dependencies before failing." -ForegroundColor "Red"
     }
 
-    Copy-Item -Path "../../OpenBLAS/bin/libopenblas.dll" -Destination "./bin/Release/libopenblas.dll"
+    # An early compile failure leaves no ./bin/Release, and the copy error would
+    # stop a caller running with $ErrorActionPreference = "Stop" before the
+    # Python steps.
+    if (Test-Path -LiteralPath "./bin/Release") {
+        Copy-Item -Path "../../OpenBLAS/bin/libopenblas.dll" -Destination "./bin/Release/libopenblas.dll"
+    }
 
 } finally {
     Set-Location -Path $PSScriptRoot
@@ -443,6 +456,10 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 conda list
+
+if ($buildFailure) {
+    throw "${buildFailure} The Python dependencies were installed."
+}
 
 $stopwatch.Stop()
 $durationInSeconds = [Math]::Floor([Decimal]($stopwatch.Elapsed.TotalSeconds))

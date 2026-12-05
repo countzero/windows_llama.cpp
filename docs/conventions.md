@@ -225,8 +225,9 @@ restate what the parameters do.
   which model file names regularly do.
 - **Check `$LASTEXITCODE` after every native call that matters.** PowerShell does not stop on
   a non-zero exit from a native executable, so a failed `cmake --build` falls through to the
-  next step and the script reports success while the previous build's binaries are still in
-  `bin/Release/`. Both `cmake` steps in `rebuild_llama.cpp.ps1` check it for this reason.
+  next step and the script reports success over a broken build. Both `cmake` steps in
+  `rebuild_llama.cpp.ps1` check it for this reason (`docs/build_system.md` -> *Build safety
+  checks*).
 - **A script a user runs directly carries comment-based help.** `server.ps1`,
   `speed-bench.ps1` and `count_tokens.ps1` do; a new one in `examples/` is expected to.
 
