@@ -5,6 +5,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [1.67.0] - 2026-12-05
+
+### Removed
+- [Build] Remove the qwen4exp converter patch, which no longer applies on top of the upstream fix #33626
+
+
 ## [1.66.1] - 2026-12-02
 
 ### Fixed

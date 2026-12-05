@@ -42,10 +42,11 @@ rows per token, 48 per token in total, from `per_layer_token_embd.weight`, a Q5_
 
 - **`deepseek41` exists only on upstream PR #30817.** The vendored b11700 has `deepseek4` but no
   `deepseek41`, no Engram and no MXFP8. Build the draft PR (head `b72050d`, merge base b11700 /
-  `23f7aab`) with `./rebuild_llama.cpp.ps1 -pullRequest "30817"`; patches 0001 and 0002 apply
-  cleanly on that head (`docs/build_system.md` -> *Local patches*). The submodule pointer is not
-  committed at the PR commit, so any rebuild without `-pullRequest` silently drops the arch and
-  the entry fails at load as an unknown architecture.
+  `23f7aab`) with `./rebuild_llama.cpp.ps1 -pullRequest "30817"`; patch 0001 applies cleanly on
+  that head, but the head predates the b12969 `qwen4exp` converter fix, so do not convert a
+  `qwen4exp` model from that build (`docs/build_system.md` -> *Local patches*). The submodule
+  pointer is not committed at the PR commit, so any rebuild without `-pullRequest` silently drops
+  the arch and the entry fails at load as an unknown architecture.
 
 ## Engram placement
 
