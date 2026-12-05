@@ -141,7 +141,7 @@ block-sparse attention over an indexer cache, 36 gated-delta-net layers, 512 exp
   every layer that has a block selection, and `ggml/src/ggml-cuda/fattn-mma-f16.cuh:1800-1805` now
   admits `DKQ = DV = 256`; earlier builds left the sparse call commented out and whitelisted only
   512 and 576. A layer gets a selection only when its ratio is non-zero, and a file converted
-  under the pinned `transformers` without `patches/0002-*` carries 0 for all 12 trunk layers
+  under the pinned `transformers` by a build below b12969 carries 0 for all 12 trunk layers
   (`docs/build_system.md` -> *Local patches*), so it runs dense O(n_kv) attention with no warning.
   The local IQ4_XS was repaired on 2026-10-02. Every throughput figure in this document older than
   that was taken on a file whose ratios can no longer be checked, so how much of the `ctx-size`
@@ -203,7 +203,7 @@ block-sparse attention over an indexer cache, 36 gated-delta-net layers, 512 exp
 - **The 24 GB entry runs Unsloth's UD-IQ4_XS; the 16 GB and dual-GPU entries run the
   self-converted IQ4_XS.** The Unsloth file (`unsloth/Qwen3.8-Flash-Next-GGUF`, 3 shards, ~94 GB)
   has 48 blocks and no MTP tensors, its trunk `compress_ratios` are non-zero at 3, 7, ..., 47, so
-  it is not affected by the `patches/0002-*` defect, and its PLE table is 26.8 GiB `IQ4_NL`. The
+  it is not affected by the pre-b12969 converter defect, and its PLE table is 26.8 GiB `IQ4_NL`. The
   self-converted file carries the MTP head as `blk.48` (upstream #29761): 32 tensors, 1.372 GiB,
   `block_count = 49`. With `draft-mtp` and no `spec-draft-model` the server builds an MTP context
   against the loaded target (`common/speculative.cpp:2557-2566`), so no second file is loaded and
