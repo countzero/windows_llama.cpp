@@ -5,6 +5,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [1.70.0] - 2026-12-06
+
+### Added
+- [Presets] Add a Qwen4-35B-A3B IQ4_XS entry with MTP drafting to the 24 GB tier
+- [Documentation] Add docs/model_tuning/qwen4.md
+
+### Fixed
+- [Documentation] Correct the recurrent-state rows a Qwen3.8-Flash-Next sequence keeps under MTP drafting
+
+
 ## [1.69.0] - 2026-12-06
 
 ### Changed

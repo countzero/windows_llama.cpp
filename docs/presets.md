@@ -98,7 +98,7 @@ this file is for editing. Per-model rationale lives in `docs/model_tuning/<famil
 
 ## load-mode
 
-- **Every entry but `Qwen3.8-Flash-Next` and `DeepSeek-V4.1-Flash` uses `load-mode = dio`; never
+- **Every entry but the `qwen4exp` ones and `DeepSeek-V4.1-Flash` uses `load-mode = dio`; never
   pair `direct-io` with `no-mmap` again.** Both spellings are deprecated, and they write the *same* mutually exclusive enum — `--no-mmap` sets
   `LLAMA_LOAD_MODE_NONE` (`common/arg.cpp:2594`) while `--direct-io` sets
   `LLAMA_LOAD_MODE_DIRECT_IO` (`:2603`) — so setting both means only whichever is parsed last wins.
@@ -109,11 +109,11 @@ this file is for editing. Per-model rationale lives in `docs/model_tuning/<famil
   values are `none`, `mmap`, `mlock`, `mmap+mlock`, `dio` (`arg.cpp:2615-2619`) — anything else
   throws at startup.
 
-- **`Qwen3.8-Flash-Next` is the one entry that must use `load-mode = mmap` instead.** Its 26.8 GiB
-  `per_layer_token_embd` n-gram hash table is read lazily, and only an mmap mode keeps that path
-  enabled; `dio` reads and holds the whole table for nothing. `no-host = true` is part of the same
-  mechanism, not an independent choice — see *no-host* below and
-  `docs/model_tuning/qwen3.8-flash-next.md`.
+- **The `qwen4exp` entries, `Qwen3.8-Flash-Next` and `Qwen4-35B-A3B`, must use `load-mode = mmap`
+  instead.** Their `per_layer_token_embd` n-gram hash table (26.8 and 20.3 GiB) is read lazily, and
+  only an mmap mode keeps that path enabled; `dio` reads and holds the whole table for nothing.
+  `no-host = true` is part of the same mechanism, not an independent choice — see *no-host* below,
+  `docs/model_tuning/qwen3.8-flash-next.md` and `docs/model_tuning/qwen4.md`.
 
 - **`DeepSeek-V4.1-Flash` is the second `mmap` exception, for the same reason.** Its Engram table
   `per_layer_token_embd` (135 GB of Q5_K) is created `TENSOR_READ_LAZY` and needs

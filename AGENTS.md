@@ -50,7 +50,7 @@ Work of more than one step keeps the todo tool current, one item in progress and
 
 Prohibitions that cause a silent OOM, silent corruption, or a startup abort. Each is stated here without rationale so it is always in context; read the linked section before acting on one. These lines are a deliberate projection of `docs/` — when a trap changes, both move together.
 
-- Never pair `direct-io` with `no-mmap`; use `load-mode = dio` — except on `Qwen3.8-Flash-Next` and `DeepSeek-V4.1-Flash`, which must keep `load-mode = mmap` (V4.1 also `lazy-mode = on`). `docs/presets.md` -> *load-mode*
+- Never pair `direct-io` with `no-mmap`; use `load-mode = dio` — except on the `qwen4exp` entries and `DeepSeek-V4.1-Flash`, which must keep `load-mode = mmap` (V4.1 also `lazy-mode = on`). `docs/presets.md` -> *load-mode*
 - Never set `mmproj-offload = true` on a tier where LLM + KV already saturate VRAM. `docs/presets.md` -> *mmproj-offload*
 - Never set `swa-full` on a DeepSeek-V4-Flash or Muse Glimmer entry. `docs/presets.md` -> *swa-full*
 - Never set `context-shift` on a Muse Glimmer entry; it is silent corruption, not a refusal. `docs/model_tuning/muse-glimmer.md`
@@ -104,4 +104,4 @@ Deep reference documentation lives under `docs/` and is **read on demand**, not 
 | `docs/conventions.md`           | Commit message, changelog entry and pull request description, where a piece of information lives and what it may not restate, the size budgets, punctuation and table padding, `.ps1` comments and PowerShell/CLI style. **Read before writing a commit message, a changelog entry or a pull request description, and before adding a paragraph to `AGENTS.md`, `docs/` or a README.** |
 | `docs/worktrees.md`             | Creating, entering (`session_move`) and removing a git worktree, the scratch location from one, and the submodule cleanup `git worktree remove` refuses. **Read before creating, using or removing a worktree.** |
 | `docs/releases.md`              | Release order, version, tag on the merge commit, release body, back-merge into `develop`. **Read before a release pull request or publishing a release.** |
-| `docs/model_tuning/<family>.md` | Per-family rationale and measured VRAM/throughput numbers, one file each: `qwen.md` (Qwen 3.6, 3.8, Bonsai, DSpark), `qwen3.8-flash-next.md`, `gemma-4.md`, `deepseek-v4-flash.md`, `deepseek-v4.1-flash.md`, `muse-glimmer.md`, `ling-3.0.md`, `minicpm5.md`, `inkling-2.md`. **Read the matching file before adding, retuning or removing a model entry.** |
+| `docs/model_tuning/<family>.md` | Per-family rationale and measured VRAM/throughput numbers, one file each: `qwen.md` (Qwen 3.6, 3.8, Bonsai, DSpark), `qwen3.8-flash-next.md`, `qwen4.md`, `gemma-4.md`, `deepseek-v4-flash.md`, `deepseek-v4.1-flash.md`, `muse-glimmer.md`, `ling-3.0.md`, `minicpm5.md`, `inkling-2.md`. **Read the matching file before adding, retuning or removing a model entry.** |

@@ -67,13 +67,14 @@ sections back are in AGENTS.md "Non-obvious behavior".
 
 ## Upstream path dependencies
 
-This repo hardcodes three paths inside `vendor/llama.cpp/`. Each build resets the submodule to the requested revision, so an upstream move breaks them at runtime with no build-time warning. After any `-version` / `-pullRequest` bump, a startup failure mentioning one of these should be treated as a relocation until proven otherwise:
+This repo hardcodes these paths inside `vendor/llama.cpp/`, in three directories. Each build resets the submodule to the requested revision, so an upstream move breaks them at runtime with no build-time warning. After any `-version` / `-pullRequest` bump, a startup failure mentioning one of these should be treated as a relocation until proven otherwise:
 
-| Path | Used by | Failure signature |
-| ---- | ------- | ----------------- |
-| `gguf-py/gguf/scripts/gguf_dump.py` | `examples/server.ps1` metadata read | `Failed to extract model details` |
-| `tools/server/bench/speed-bench/speed_bench.py` | `examples/speed-bench.ps1` | script not found at startup |
-| `models/templates/google-gemma-4-31B-it.jinja` | gemma-4 preset entries | template read fails at model load |
+| Path                                            | Used by                             | Failure signature                 |
+| ----------------------------------------------- | ----------------------------------- | --------------------------------- |
+| `gguf-py/gguf/scripts/gguf_dump.py`             | `examples/server.ps1` metadata read | `Failed to extract model details` |
+| `tools/server/bench/speed-bench/speed_bench.py` | `examples/speed-bench.ps1`          | script not found at startup       |
+| `models/templates/google-gemma-4-31B-it.jinja`  | gemma-4 preset entries              | template read fails at model load |
+| `models/templates/Qwen4-35B-A3B.jinja`          | Qwen4-35B-A3B preset entry          | template read fails at model load |
 
 This is not hypothetical: upstream already relocated `gguf_dump.py` once, which is what CHANGELOG 1.24.0 records.
 
