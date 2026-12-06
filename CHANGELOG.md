@@ -5,6 +5,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [1.69.0] - 2026-12-06
+
+### Changed
+- [Vendor] Bump llama.cpp submodule to fac2b15 (b13016) for Qwen4-35B-A3B #33626
+
+
 ## [1.68.0] - 2026-12-05
 
 ### Changed
