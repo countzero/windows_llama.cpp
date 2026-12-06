@@ -5,6 +5,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [1.71.0] - 2026-12-06
+
+### Added
+- [Presets] Add a MedGemma 2 26B-A4B IQ4_XS entry with 1120-token images to the 24 GB tier
+
+
 ## [1.70.0] - 2026-12-06
 
 ### Added
