@@ -67,9 +67,9 @@ block-sparse attention over an indexer cache, 36 gated-delta-net layers, 512 exp
   both hardcoded `GGML_TYPE_F32` (`src/llama-model.cpp:2513-2514`) so no cache type shrinks them.
   `qwen4exp` is now in `llm_arch_supports_rs_rollback` (`src/llama-arch.cpp:1134`, upstream
   #28123), and with `draft-mtp` the server asks for `n_rs_seq = spec-draft-n-max`
-  (`common/common.h:396-402`), so each sequence carries `1 + n_rs_seq` rows
-  (`src/llama-memory-recurrent.cpp:101`): about 337 MiB at `spec-draft-n-max = 2`. No
-  Qwen3.8-Flash-Next entry ships `draft-mtp`, so it is one row.
+  (`common/common.h:418-429`). At b13016 `qwen4exp` rolls back by replay, so a sequence keeps one row
+  and widens its conv history by the pending tokens instead (`src/llama-memory-recurrent.cpp:109-147`),
+  where this document used to count `1 + n_rs_seq` full rows.
   The entry ships `parallel = 1`, so a single conversation owns the whole 262144-cell pool. Raising it stays cheap
   in VRAM if it is ever wanted — restore `kv-unified = true` and `n_ctx_seq = n_ctx`
   (`src/llama-context.cpp:290-291`), so the extra slots *share* the pool rather than each being
