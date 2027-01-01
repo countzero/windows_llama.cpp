@@ -86,12 +86,15 @@ worktree, because `git worktree remove` deletes an ignored `.tmp/` along with ev
 From inside a worktree, `git rev-parse --path-format=absolute --git-common-dir` names the main
 repository's `.git`, whose parent is the main tree.
 
-That location is outside the working directory of a session in a worktree, a boundary OpenCode
-guards. `.opencode/opencode.json` carries the one exception. OpenCode matches a path inside the
-session's directory as a repo-relative path and one outside it as an absolute path such as
-`D:/...`, so the deny rules on `?:/*` and `/*` refuse every edit outside the worktree, and the allow
-on `*/.tmp/*` re-admits the main tree's `.tmp/`. OpenCode takes the **last** matching rule, which is
-why the allow stands after the denies.
+`.opencode/opencode.json` keeps edits inside the repository. OpenCode matches every path in its
+absolute form such as `D:/...`, a file inside the session's directory included, so the deny rules on
+`?:/*` and `/*` alone would block every edit; the allow on `*/windows_llama.cpp/*` re-admits the
+repository, and the one on `*/.tmp/*` any `.tmp/`. OpenCode takes the **last** matching rule, which
+is why the allows stand after the denies. The pattern names the repository's directory, so a clone
+under another name cannot edit its own files until it changes the pattern.
+
+The rules do not separate a worktree from the main tree: a session in one can edit the other, so
+check the path before writing.
 
 ## Cleanup
 

@@ -3,6 +3,7 @@
     "permissions": [
         { "action": "edit", "resource": "?:/*", "effect": "deny" },
         { "action": "edit", "resource": "/*", "effect": "deny" },
+        { "action": "edit", "resource": "*/windows_llama.cpp/*", "effect": "allow" },
         { "action": "edit", "resource": "*/.tmp/*", "effect": "allow" }
     ]
 }
